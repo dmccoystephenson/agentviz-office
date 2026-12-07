@@ -15,7 +15,8 @@ BASE = "http://127.0.0.1:%d" % PORT
 
 
 PAGE_SCRIPTS = ("strata-loader.js", "strata-kit.js", "agentviz-feed.js", "agentviz-screen.js", "agentviz-hud.js",
-                "agentviz-wire.js", "office-model.js", "office-walk.js", "office-frame.js", "page.js")
+                "agentviz-wire.js", "office-model.js", "office-walk.js", "office-frame.js",
+                "office-avatar.js", "office-walkabout.js", "page.js")
 
 
 def get(path):
