@@ -18,7 +18,7 @@ inline Floor floorOf(const agentviz::Frame& f) {
 }
 
 // Zone kinds and extras (web/office.js).
-constexpr int ZONE_POD = 0;
+constexpr int ZONE_POD = 0, ZONE_BLOCK = 1;
 constexpr int ZONE_EXTRA_BUSY = 0, ZONE_EXTRA_WAITING = 1;
 
 // A wall from a to b with a ribbon window from 0.9 to 2.1 and mullions.
@@ -167,7 +167,7 @@ inline void drawBlock(Host& h, const agentviz::Zone& z) {
 inline void drawZones(Host& h, const std::vector<agentviz::Zone>& zones, float t) {
     for (const auto& z : zones) {
         if (z.kind == ZONE_POD) drawPod(h, z, t);
-        else drawBlock(h, z);
+        else if (z.kind == ZONE_BLOCK) drawBlock(h, z);
     }
 }
 

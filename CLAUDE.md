@@ -10,8 +10,10 @@ agentviz-office: Claude Code sessions drawn as an open-plan office floor
 - Page: `web/office-model.js` lays out pods and desks and eases them; `web/office-walk.js` decides
   poses and walks people; `web/office-frame.js` packs each frame in the agentviz wire format;
   `web/page.js` boots the feed client, HUD, labels and camera; `web/index.html` holds the legend.
+  Walk mode: `web/office-avatar.js` (movement, collision, nearby desk; obstacle sizes mirror
+  `scene/room.h` and `desk.h`) and `web/office-walkabout.js` (keys, stick, follow camera, card).
 - Scene: `scene/main.cpp` decodes the wire (`agentviz.h`) and calls `room.h`, `desk.h`, `person.h`,
-  `trails.h`. Build: `EMSDK=/path/to/emsdk vendor/agentviz-kit/scene/build-scene.sh scene/kit.conf`
+  `trails.h`, `avatar.h`. Build: `EMSDK=/path/to/emsdk vendor/agentviz-kit/scene/build-scene.sh scene/kit.conf`
   (emsdk 6.0.11, Strata 0.10.0). The built `web/office-engine.*` are committed.
 - Run: `python3 -m vendor.agentfeed serve --web web --port 8841 [--fixture]`.
 - Tests: `python3 -m unittest discover -s tests`; browser tests after `npm ci` and

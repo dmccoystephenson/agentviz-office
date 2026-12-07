@@ -32,6 +32,12 @@ window.__shots = {
     const q = k.project(w.x, w.y - 0.45, w.z), r = k.canvas.getBoundingClientRect(); k.tapAt(q.x + r.left, q.y + r.top); },
 };`;
 
+// Walk mode, standing beside a desk (Wren's lead desk in the demo feed).
+const WALK = `window.__page.walkabout.enter();
+  (() => { const d = window.__office.agents.get('demo-lead-a').desk;
+    Object.assign(window.__page.walkabout.avatar, {x: d.x - 1.3, z: d.z + 0.5, facing: -0.3}); })();
+  window.__shots.draw()`;
+
 async function openPage(browser, server, night, options) {
   const opened = await h.open(browser, `${server.base}/?fixture=1&drive=1&night=${night}`, Object.assign({ready: READY}, options));
   await h.stillAnimations(opened.page);
@@ -107,5 +113,7 @@ h.run("screenshots", {repo: REPO, port: PORT}, async ({server, browser}) => {
   await single(browser, server, "night", 1, DESKTOP, "window.__page.fit(true); window.__shots.cam({yaw: Math.PI / 2 - 0.7, pitch: 0.72})");
   await single(browser, server, "phone", 0, PHONE,
     "window.__page.fit(true); window.__shots.tap('demo-lead-a')");
+  await single(browser, server, "walk", 0, DESKTOP, WALK);
+  await single(browser, server, "walk-phone", 0, PHONE, WALK);
   await demoGif(browser, server);
 });

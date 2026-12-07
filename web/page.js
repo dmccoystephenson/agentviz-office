@@ -1,6 +1,6 @@
 /* page.js: boots the office. The feed client, HUD, labels and wire come from
    the agentviz kit (agentviz-*.js); this file wires them to the Office model
-   and the Strata kit, and owns the camera. */
+   and the Strata kit, and owns the camera. Walking about is office-walkabout.js. */
 (function () {
   "use strict";
   const query = new URLSearchParams(location.search);
@@ -11,7 +11,7 @@
   const office = new window.Office();
   const wire = AgentvizWire.create();
   const labels = AgentvizScreen.labels(document.getElementById("labels"));
-  let kit = null, mod = null, feed = null, selectedId = null, hoveredId = null, camAnim = null, fitted = false;
+  let kit = null, mod = null, feed = null, walkabout = null, selectedId = null, hoveredId = null, camAnim = null, fitted = false;
 
   /* ------------------------------------------------------------ demo */
   // ?demo=1: the fixture with a scripted change every poll, so transitions
@@ -70,7 +70,7 @@
   // A turned phone or a resized window refits, unless the view was moved since.
   function refitOnResize() {
     const c = kit && kit.cam;
-    if (!c || !lastFit || camAnim) return;
+    if (!c || !lastFit || camAnim || (walkabout && walkabout.active)) return;
     if (sameView(c, lastFit)) fit(true);
   }
   function flyTo(to, instant) {
@@ -99,6 +99,12 @@
     const f = office.bounds(), fr = freeRect(true);
     const c = {yaw: lastFit ? lastFit.yaw : DEFAULT_YAW, pitch: 0.75, dist: fr.W < 500 ? 19 : 15, tx: f.doorX, ty: 0.8, tz: f.oz1 + 0.5};
     flyTo(aim(c, f.doorX, 1.2, f.oz1 + 0.9, (fr.x0 + fr.x1) / 2, (fr.y0 + fr.y1) / 2 + 20, fr.W, fr.H));
+  }
+
+  // Back from walking: to the view left behind, refitted if it was the fitted one.
+  function overview(saved) {
+    if (!saved || (lastFit && sameView(saved, lastFit))) fit(false);
+    else flyTo(saved);
   }
 
   /* ------------------------------------------------------------ labels */
@@ -134,6 +140,8 @@
       const el = labels.set("p:" + id, {cls: "place", text: p.info.label});
       items.push({el, q: kit.project((p.cur.x0 + p.cur.x1) / 2, 1.3, p.cur.z0), rank: 2});
     }
+    const you = walkabout && walkabout.avatar;
+    if (you) items.push({el: labels.set("you", {cls: "you", text: "You"}), q: kit.project(you.x, 2.35, you.z), rank: 0});
     labels.end();
     // On screen and clear of the bar, panel and legend; a label that must
     // show (waiting, selected) drops below the bar instead of hiding.
@@ -156,6 +164,11 @@
     selectedId = idOf(target);
     const a = selectedId && office.agents.get(selectedId);
     if (kit) kit.selected = a || null;
+    // While walking the camera is yours; asking to be taken somewhere ends the walk.
+    if (walkabout && walkabout.active) {
+      if (how !== "waiting" && how !== "list") return;
+      walkabout.leave(true);
+    }
     if (how === "waiting") flyToDoor();
     else if (a && how === "list") reveal(a, true);
     else if (a && how === "tap") reveal(a, false);
@@ -165,7 +178,8 @@
     title: "Agent Office",
     oneRow: true,
     legend: document.getElementById("legend"),
-    buttons: [{icon: "home", label: "Recentre the view", onClick: () => fit(false)}],
+    buttons: [{icon: "home", label: "Recentre the view",
+      onClick: () => { if (walkabout) walkabout.leave(true); fit(false); }}],
     onSelect,
   });
 
@@ -190,12 +204,13 @@
   }
 
   /* ------------------------------------------------------------ boot */
-  function frame(t) {
+  function frame(t, now, dt) {
     stepCam();
     office.step(t);
     if (!office.floor) return;
-    const highlight = (id) => (id === selectedId ? 1 : id === hoveredId ? 2 : 0);
-    window.OfficeFrame.write(wire, office, feed.doc, highlight, feed.pulse).send(mod);
+    walkabout.step(dt);
+    const highlight = (id) => (id === selectedId ? 1 : id === hoveredId || id === walkabout.near ? 2 : 0);
+    window.OfficeFrame.write(wire, office, feed.doc, highlight, feed.pulse, walkabout.avatar).send(mod);
   }
 
   function screenTargets() {
@@ -212,6 +227,7 @@
       camera: {yaw: DEFAULT_YAW, pitch: DEFAULT_PITCH, dist: 40, tx: 0, ty: 0, tz: 14},
       limits: {maxDist: 150, minDist: 4, maxPitch: 1.4},
       idleOrbit: false,
+      onKey: (e) => walkabout.consumes(e),
       frame,
       after: () => { if (office.floor) placeLabels(); },
       pick,
@@ -239,8 +255,11 @@
       return;
     }
     feed = AgentvizFeed.create({onUpdate: accept, onStatus: hud.setStatus, transform: DEMO ? demoMutate : null});
+    walkabout = window.OfficeWalkabout.create({office, canvas, hud, kit: () => kit, flyTo, overview,
+      view: () => Object.assign({}, kit.cam, camAnim && camAnim.to),  // where the camera is, or is heading
+      open: (a) => hud.select(targetOf(a), "tap")});
     window.__office = office;
-    window.__page = {kit, office, hud, fit, flyTo, projectWith,
+    window.__page = {kit, office, hud, walkabout, fit, flyTo, projectWith,
       select: (id, focus) => hud.select(targetOf(office.agents.get(id)), focus ? "list" : "api"),
       get doc() { return feed.doc; }, get polls() { return feed.polls; },
       stopPolling: () => feed.stop(), pollOnce: () => feed.pollOnce(), feed: (d) => feed.push(d), demoMutate};

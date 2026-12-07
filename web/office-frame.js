@@ -4,7 +4,9 @@
 
      scene floats  x0, zN, x1, zS, corridor x0/x1, owner's office x0/x1/z1, doorX,
                    anyone waiting (eased), night override (-1: the real sun)
-     zones         kind 0 pod, 1 session block; extras: busy share, waiting
+     zones         kind 0 pod, 1 session block; extras: busy share, waiting.
+                   kind 2 your avatar, only while walking: x0/z0 where it is;
+                   extras: facing, walk phase, moving
      agents        extras: desk x, desk z, pose, walk phase, lamp, screen, chair push,
                    jacket, person appear, waiting (eased), binder out
      links         kind 0 waiting trail (phase = distance along it), 1 delegation
@@ -13,7 +15,7 @@
 (function () {
   "use strict";
   const {POSE} = window.Office;
-  const ZONE = {pod: 0, block: 1};
+  const ZONE = {pod: 0, block: 1, avatar: 2};
   const LINK = {waiting: 0, delegation: 1};
 
   function sceneFloats(office) {
@@ -61,11 +63,17 @@
     }
   }
 
+  function avatar(wire, you) {
+    wire.zone({id: "avatar", kind: ZONE.avatar, seed: 0, appear: 1, x0: you.x, z0: you.z, x1: you.x, z1: you.z,
+      extra: [you.facing, you.walk, you.moving ? 1 : 0]});
+  }
+
   // highlightOf(id) -> 0 none, 1 selected, 2 hovered; pulseOf(id) -> 0..1.
-  function write(wire, office, doc, highlightOf, pulseOf) {
+  function write(wire, office, doc, highlightOf, pulseOf, you) {
     wire.begin({doc, scene: sceneFloats(office)});
     for (const [id, r] of office.pods) zone(wire, "pod:" + id, r, ZONE.pod);
     for (const [id, r] of office.blocks) zone(wire, "block:" + id, r, ZONE.block);
+    if (you) avatar(wire, you);
     const agents = [...office.agents.values()].filter((a) => a.desk);
     for (const a of agents) agent(wire, a, highlightOf(a.id), pulseOf(a.id));
     for (const a of agents) {

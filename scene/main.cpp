@@ -8,10 +8,12 @@
 //   scene floats  the room: walls, corridor, the owner's office (room.h)
 //   zones         carpets: pods (one per place) and session blocks (room.h)
 //   agents        one desk and one person per session or subagent (desk.h, person.h)
+//   zone kind 2   you, while walking about (avatar.h)
 //   links         floor trails: waiting (desk -> owner's door), delegation (trails.h)
 #define STRATA_KIT_MAIN
 #include "strata_kit.h"
 
+#include "avatar.h"
 #include "person.h"
 #include "room.h"
 #include "trails.h"
@@ -47,4 +49,6 @@ void strata_kit_build(strata_kit::Host& h, double seconds) {
         office::drawPerson(h, desk, t, night);
     }
     office::drawLinks(h, frame.links, t);
+    for (const auto& z : frame.zones)
+        if (z.kind == office::ZONE_AVATAR) office::drawAvatar(h, z, t);
 }

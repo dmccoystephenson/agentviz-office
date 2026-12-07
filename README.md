@@ -133,6 +133,29 @@ owner's office.*
 *Night (`?night=1`, or after sunset by your clock): busy desks' lamps light
 their desks and screens glow.*
 
+## Walk around
+
+Press **Walk** (bottom right) or `V` to be in the office yourself.
+
+| | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Walk | `W` `A` `S` `D` or the arrow keys | the thumb stick |
+| Look around, zoom | drag, wheel | drag the view, pinch |
+| Who sits here | stand by a desk; click the card for the full panel | the same |
+| Back to the overview | **Overview**, `V`, `Esc` or the home button | **Overview** or the home button |
+
+The camera follows you, and walls, pod partitions and desks stop you (other
+people do not). The card by a desk shows that session's or subagent's name,
+state and current activity, from the same feed fields as the panel. Outside
+walk mode the arrow keys and the camera work as before.
+
+![Walking the floor beside Wren's desk, with a card saying Wren is busy delegating](docs/media/walk.png)
+*Beside Wren's desk (demo feed).*
+
+<img src="docs/media/walk-phone.png" width="300" alt="Walk mode on a phone, with a thumb stick bottom left">
+
+*The same on a phone, with the thumb stick.*
+
 ## Build and test
 
 ```bash
