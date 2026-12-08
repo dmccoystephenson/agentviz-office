@@ -27,6 +27,39 @@
     return node;
   }
   const plain = (e) => !e.ctrlKey && !e.metaKey && !e.altKey;
+  const overlaps = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+  // Keeps world labels out from under the card. items: placeLabels' items
+  // after keepClear (q is the label's bottom centre); rect: the card, in the
+  // same pixels. A label that must show (rank <= 0) moves below the card,
+  // clear of the other such labels; the rest hide, or may not step up into it.
+  function dodge(items, rect) {
+    const gap = 2, size = (it) => ({w: it.el._skW || 0, h: it.el._skH || 18});
+    const box = (q, {w, h}) => ({x0: q.x - w / 2, x1: q.x + w / 2, y0: q.y - h, y1: q.y});
+    const taken = [], covered = [];
+    for (const it of items) {
+      if (!it.q) continue;
+      const s = size(it), b = box(it.q, s);
+      if (overlaps(b, rect)) {
+        if (it.rank <= 0) covered.push(it);
+        else it.q = null;
+        continue;
+      }
+      if (it.rank <= 0) taken.push(b);
+      if (b.y0 >= rect.y1 && b.x0 < rect.x1 && b.x1 > rect.x0) {
+        const room = 1 + Math.floor((b.y0 - rect.y1) / (s.h + gap));
+        it.tries = Math.min(it.tries != null ? it.tries : it.rank === 1 ? 2 : it.rank <= 0 ? 6 : 1, room);
+      }
+    }
+    for (const it of covered) {
+      const s = size(it), q = Object.assign({}, it.q, {y: rect.y1 + gap + s.h});
+      for (let guard = 0; guard < 50 && taken.some((r) => overlaps(box(q, s), r)); guard++) q.y += s.h + gap;
+      taken.push(box(q, s));
+      it.q = q;
+      it.tries = 1;
+    }
+    return items;
+  }
 
   // A thumb stick: drag from the middle; value is {x: right, y: forward}, length 0..1.
   function stick(parent) {
@@ -179,6 +212,12 @@
 
     return {
       step, enter, leave,
+      // Moves labels clear of the card, while it shows.
+      dodge(items) {
+        if (card.hidden) return items;
+        const c = card.getBoundingClientRect(), r = canvas.getBoundingClientRect();
+        return dodge(items, {x0: c.left - r.left, y0: c.top - r.top, x1: c.right - r.left, y1: c.bottom - r.top});
+      },
       // For the kit's own key handler: while walking, the arrows are not for orbiting.
       consumes: (e) => active && plain(e) && !!KEYS[e.code],
       get active() { return active; },

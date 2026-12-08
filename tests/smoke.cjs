@@ -154,6 +154,28 @@ async function checkWalkabout(page) {
     Math.abs(window.__page.kit.cam[k] - c[k]) < 0.01), before, {timeout: 400000});
 }
 
+// By a desk on a phone, the waiting sessions are off the top of the screen:
+// their pinned labels, like every other, stay out from under the card.
+async function checkCardClear(page) {
+  await page.evaluate(() => {
+    const o = window.__office, desk = o.agents.get("demo-lead-a").desk;
+    for (let i = 0; i < 80; i++) o.step(o.lastT + 0.1);
+    Object.assign(window.__page.walkabout.avatar, {x: desk.x - 1.25, z: desk.z});
+  });
+  await page.waitForFunction(() => window.__page.walkabout.near === "demo-lead-a", null, {timeout: 400000});
+  await page.waitForTimeout(6000);  // the camera follows, the labels settle
+  const under = await page.evaluate(() => {
+    const c = document.querySelector(".of-near").getBoundingClientRect();
+    return [...document.querySelectorAll(".av-label")].filter((el) => {
+      const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+      return r.width && s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) > 0 &&
+        r.left < c.right - 1 && r.right > c.left + 1 && r.top < c.bottom - 1 && r.bottom > c.top + 1;
+    }).map((el) => el.textContent);
+  });
+  check(under.length === 0, "labels under the card: " + under.join(", "));
+  check((await page.locator(".av-label.waiting:visible").count()) === 2, "a needs-you label is missing while walking");
+}
+
 // On a phone the thumb stick walks the avatar, and letting go stops it.
 async function checkStick(browser, base) {
   const {ctx, page, errors} = await h.open(browser, base + "/?fixture=1&night=0&quality=0",
@@ -173,6 +195,7 @@ async function checkStick(browser, base) {
   await page.waitForTimeout(700);
   check(Math.abs((await z()) - stopped) < 0.01, "the avatar kept walking after the stick was let go");
   console.log("stick walked:", (start - stopped).toFixed(2));
+  await checkCardClear(page);
   h.assertNoErrors(errors);
   await ctx.close();
 }

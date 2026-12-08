@@ -143,9 +143,13 @@
     const you = walkabout && walkabout.avatar;
     if (you) items.push({el: labels.set("you", {cls: "you", text: "You"}), q: kit.project(you.x, 2.35, you.z), rank: 0});
     labels.end();
-    // On screen and clear of the bar, panel and legend; a label that must
-    // show (waiting, selected) drops below the bar instead of hiding.
-    hud.placeLabels(items, {canvas});
+    // On screen and clear of the bar, panel, legend and walk mode's card; a
+    // label that must show (waiting, selected) drops below the bar or the card
+    // instead of hiding.
+    hud.placeLabels(items, {canvas, placeLabels: (list, place) => {
+      if (walkabout) walkabout.dodge(list);
+      StrataKit.placeLabels(list, place);
+    }});
   }
 
   /* ------------------------------------------------------------ picking + selection */
